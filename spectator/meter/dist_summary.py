@@ -14,5 +14,4 @@ class DistributionSummary(Meter):
 
     def record(self, amount: int) -> None:
         if amount >= 0:
-            line = f"{self._meter_type_symbol}:{self._id.spectatord_id}:{amount}"
-            self._writer.write(line)
+            self._writer.write(f"{self._line_prefix}{amount}")

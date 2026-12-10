@@ -14,7 +14,6 @@ class MonotonicCounterUint(Meter):
 
     def __init__(self, meter_id: MeterId, writer: WriterUnion | None = None) -> None:
         super().__init__(meter_id, writer, "U")
-        self._logger = logging.getLogger(__name__)
 
     def set(self, amount: c_uint64 | int) -> None:
         if isinstance(amount, c_uint64):
@@ -23,10 +22,9 @@ class MonotonicCounterUint(Meter):
             # an int is wrapped to 64 bits, exactly like c_uint64(amount)
             value = c_uint64(amount).value
         else:
-            self._logger.warning(
+            logging.getLogger(__name__).warning(
                 "MonotonicCounterUint.set ignoring unsupported value type: %s",
                 type(amount).__name__,
             )
             return
-        line = f"{self._meter_type_symbol}:{self._id.spectatord_id}:{value}"
-        self._writer.write(line)
+        self._writer.write(f"{self._line_prefix}{value}")

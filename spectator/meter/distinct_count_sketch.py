@@ -22,7 +22,6 @@ class DistinctCountSketch(Meter):
 
     def __init__(self, meter_id: MeterId, writer: WriterUnion | None = None) -> None:
         super().__init__(meter_id, writer, "S")
-        self._logger = logging.getLogger(__name__)
 
     def record(self, value: int | str | bytes | bytearray) -> None:
         if isinstance(value, str):
@@ -37,7 +36,7 @@ class DistinctCountSketch(Meter):
             # Values that do not fit in 64 bits cannot be represented consistently, so skip them
             # rather than silently truncating to a colliding value.
             if not -(2**63) <= value < 2**64:
-                self._logger.warning(
+                logging.getLogger(__name__).warning(
                     "DistinctCountSketch.record ignoring out-of-range int"
                 )
                 return
@@ -45,12 +44,11 @@ class DistinctCountSketch(Meter):
         else:
             # Follow the library convention of not throwing on instrumentation: skip the bad value
             # and warn, rather than risk disrupting the caller.
-            self._logger.warning(
+            logging.getLogger(__name__).warning(
                 "DistinctCountSketch.record ignoring unsupported value type: %s",
                 type(value).__name__,
             )
             return
 
         encoded = base64.b64encode(data).decode("ascii")
-        line = f"{self._meter_type_symbol}:{self._id.spectatord_id}:{encoded}"
-        self._writer.write(line)
+        self._writer.write(f"{self._line_prefix}{encoded}")
