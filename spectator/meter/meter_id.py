@@ -65,13 +65,13 @@ class MeterId:
         new_tags.update(tags)
         return MeterId(self._name, new_tags)
 
-    def __hash__(self):
+    def __hash__(self) -> int:
         return hash((self._name, frozenset(self._tags.items())))
 
-    def __eq__(self, other) -> bool:
-        if isinstance(self, other.__class__):
-            return self.__dict__ == other.__dict__
-        return False
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, MeterId):
+            return NotImplemented
+        return self._name == other._name and self._tags == other._tags
 
     def __str__(self) -> str:
         return f"MeterId(name={self._name}, tags={self._tags})"

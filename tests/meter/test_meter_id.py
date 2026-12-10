@@ -108,3 +108,9 @@ class MeterIdTest(unittest.TestCase):
         id1 = MeterId("foo")
         id2 = id1.with_tags({})
         self.assertEqual(id1, id2)
+
+
+class MeterIdEqualityTest(unittest.TestCase):
+    def test_not_equal_to_other_types(self):
+        self.assertNotEqual(MeterId("foo"), "foo")
+        self.assertNotEqual(MeterId("foo"), None)

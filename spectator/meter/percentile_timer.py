@@ -4,9 +4,8 @@ from spectator.writer.new_writer import WriterUnion
 
 
 class PercentileTimer(Meter):
-    """The value is the number of seconds that have elapsed for an event. A stopwatch method
-    is available, which provides a context manager that can be used to automate recording the
-    timing for a block of code using the `with` statement.
+    """The value is the number of seconds that have elapsed for an event. Wrap a block of code
+    in `with StopWatch(timer):` to record its duration automatically.
 
     In order to maintain the data distribution, Percentile Timers have a higher storage cost,
     with a worst-case of up to 300X that of a standard Timer. Be diligent about any additional
