@@ -9,14 +9,14 @@ class MeterId:
     strings. This class should NOT be used directly. Instead, use the Registry.new_id() method, to
     ensure that any extra common tags are properly applied to the Meter."""
 
-    INVALID_CHARS = re.compile("[^-._A-Za-z0-9~^]")
+    _INVALID_CHARS = re.compile("[^-._A-Za-z0-9~^]")
 
     def __init__(self, name: str, tags: dict[str, str] | None = None) -> None:
         if tags is None:
             tags = {}
         self._name = name
         self._tags = self._validate_tags(tags)
-        self.spectatord_id = self._to_spectatord_id(self._name, self._tags)
+        self._spectatord_id = self._to_spectatord_id(self._name, self._tags)
 
     def _validate_tags(self, tags: dict[str, str]) -> dict[str, str]:
         valid_tags = validate_tags(tags)
@@ -34,7 +34,7 @@ class MeterId:
         return valid_tags
 
     def _replace_invalid_chars(self, s: str) -> str:
-        return self.INVALID_CHARS.sub("_", s)
+        return self._INVALID_CHARS.sub("_", s)
 
     def _to_spectatord_id(self, name: str, tags: dict[str, str] | None) -> str:
         if tags is None:
@@ -55,6 +55,12 @@ class MeterId:
     def tags(self) -> dict[str, str]:
         return self._tags.copy()
 
+    @property
+    def spectatord_id(self) -> str:
+        """The name and sorted tags, with invalid characters replaced, as written in protocol
+        lines. It is read-only, because the hash and every meter built from this id depend on it."""
+        return self._spectatord_id
+
     def with_tag(self, k: str, v: str) -> "MeterId":
         new_tags = self._tags.copy()
         new_tags[k] = v
@@ -69,7 +75,7 @@ class MeterId:
 
     def __hash__(self) -> int:
         # equal ids have equal spectatord_ids, and a str caches its own hash
-        return hash(self.spectatord_id)
+        return hash(self._spectatord_id)
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, MeterId):

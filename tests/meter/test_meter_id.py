@@ -67,6 +67,12 @@ class MeterIdTest(unittest.TestCase):
         id3 = MeterId("baz", {"a": "1", "b": "2"})
         self.assertEqual("baz,a=1,b=2", id3.spectatord_id)
 
+    def test_spectatord_id_is_read_only(self):
+        id1 = MeterId("foo", {"a": "1"})
+        with self.assertRaises(AttributeError):
+            id1.spectatord_id = "bar"  # type: ignore[misc]
+        self.assertEqual("foo,a=1", id1.spectatord_id)
+
     def test_str(self):
         id1 = MeterId("foo")
         self.assertEqual("MeterId(name=foo, tags={})", str(id1))
