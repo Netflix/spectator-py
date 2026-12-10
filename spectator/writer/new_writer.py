@@ -8,29 +8,30 @@ from spectator.writer.socket_writer import SocketWriter
 
 WriterUnion: TypeAlias = FileWriter | MemoryWriter | NoopWriter | SocketWriter
 
+# default spectatord addresses for the bare "udp" and "unix" locations
+_DEFAULT_LOCATIONS = {
+    "udp": "udp://127.0.0.1:1234",
+    "unix": "unix:///run/spectatord/spectatord.unix",
+}
+
 
 def new_writer(config: Config) -> WriterUnion:
-    """Create a new Writer based on an output location."""
+    """Create a new Writer based on an output location.
 
-    if config.location == "none":
-        writer: WriterUnion = NoopWriter(config)
-    elif config.location == "memory":
-        writer = MemoryWriter()
-    elif config.location in ("stderr", "stdout"):
-        writer = FileWriter(config)
-    elif config.location == "udp":
-        # default udp port for spectatord
-        config.location = "udp://127.0.0.1:1234"
-        writer = SocketWriter(config)
-    elif config.location == "unix":
-        # default unix domain socket for spectatord
-        config.location = "unix:///run/spectatord/spectatord.unix"
-        writer = SocketWriter(config)
-    elif config.location.startswith("file://"):
-        writer = FileWriter(config)
-    elif config.location.startswith("udp://") or config.location.startswith("unix://"):
-        writer = SocketWriter(config)
-    else:
-        raise ValueError(f"unsupported Writer location: {config.location}")
+    The bare `udp` and `unix` locations are expanded to the default spectatord addresses by
+    updating `config.location` in place. Raises `ValueError` for an unsupported location.
+    """
 
-    return writer
+    if config.location in _DEFAULT_LOCATIONS:
+        config.location = _DEFAULT_LOCATIONS[config.location]
+
+    location = config.location
+    if location == "none":
+        return NoopWriter(config)
+    if location == "memory":
+        return MemoryWriter()
+    if location in ("stderr", "stdout") or location.startswith("file://"):
+        return FileWriter(config)
+    if location.startswith(("udp://", "unix://")):
+        return SocketWriter(config)
+    raise ValueError(f"unsupported Writer location: {location}")
