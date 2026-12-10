@@ -35,7 +35,7 @@ class NewWriterTest(unittest.TestCase):
     def test_udp_unix(self):
         w = new_writer(Config("udp"))
         self.assertTrue(isinstance(w, SocketWriter))
-        w = new_writer(Config("udp://"))
+        w = new_writer(Config("udp://127.0.0.1:1234"))
         self.assertTrue(isinstance(w, SocketWriter))
 
         w = new_writer(Config("unix"))

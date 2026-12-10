@@ -101,6 +101,7 @@ Subclass `Writer`. Add it to `WriterUnion` and `new_writer`, add the location to
 - The env-derived `nf.container` / `nf.process` tags override `extra_common_tags` keys with the same name.
 - `new_writer` mutates `config.location`: `"udp"` becomes `udp://127.0.0.1:1234` and `"unix"` becomes `unix:///run/spectatord/spectatord.unix`.
 - Match locations by scheme prefix (`startswith("udp://")`), never by substring. A Unix path containing `udp` was once misrouted (#93).
+- `Config` rejects a `udp://` location without a host or a valid port. They used to be accepted, and then every write raised a `TypeError`.
 - `file://` paths are percent-decoded with `unquote` (#97).
 - A `MeterId(...)` built directly skips extra common tags. Use `Registry.new_id()`. The `*_with_id()` methods do not add common tags.
 - Treat a `MeterId` as immutable: `__hash__` hashes `spectatord_id`, and each meter copies it into `_line_prefix` when it is created. `spectatord_id` is a read-only property over `_spectatord_id`; keep it that way, and never change a meter's `_id` afterwards.

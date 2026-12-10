@@ -1,5 +1,6 @@
 import os
 import unittest
+from unittest.mock import patch
 
 from spectator import Config
 
@@ -99,8 +100,32 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual("udp", self.get_location("udp"))
         self.assertEqual("unix", self.get_location("unix"))
         self.assertEqual("file://", self.get_location("file://"))
-        self.assertEqual("udp://", self.get_location("udp://"))
+        self.assertEqual(
+            "udp://localhost:1234", self.get_location("udp://localhost:1234")
+        )
+        self.assertEqual(
+            "udp://127.0.0.1:1234", self.get_location("udp://127.0.0.1:1234")
+        )
+        self.assertEqual("udp://[::1]:1234", self.get_location("udp://[::1]:1234"))
 
     def test_invalid_output_locations(self):
         self.assertRaises(ValueError, self.get_location, None)
         self.assertRaises(ValueError, self.get_location, "foo")
+
+    def test_udp_location_requires_host_and_port(self):
+        # these used to be accepted, and then every write raised a TypeError
+        for location in (
+            "udp://",
+            "udp://127.0.0.1",
+            "udp://:1234",
+            "udp://127.0.0.1:abc",
+            "udp://127.0.0.1:99999",
+            "udp://[::1",
+        ):
+            with self.subTest(location=location):
+                self.assertFalse(Config.is_valid_output_location(location))
+                self.assertRaises(ValueError, self.get_location, location)
+
+    def test_env_location_override_udp_requires_host_and_port(self):
+        with patch.dict(os.environ, {"SPECTATOR_OUTPUT_LOCATION": "udp://127.0.0.1"}):
+            self.assertRaises(ValueError, Config)

@@ -1,4 +1,5 @@
 from os import environ
+from urllib.parse import urlparse
 
 from spectator.common_tags import tags_from_env_vars, validate_tags
 
@@ -62,12 +63,23 @@ class Config:
     def is_valid_output_location(location: str) -> bool:
         if not isinstance(location, str):
             return False
+        if location.startswith("udp://"):
+            return Config._is_valid_udp_location(location)
         return (
             location in ["none", "memory", "stdout", "stderr", "udp", "unix"]
             or location.startswith("file://")
-            or location.startswith("udp://")
             or location.startswith("unix://")
         )
+
+    @staticmethod
+    def _is_valid_udp_location(location: str) -> bool:
+        # the SocketWriter sends to (host, port), and a missing one made every write raise
+        try:
+            parsed = urlparse(location)
+            port = parsed.port  # raises ValueError if not a number or out of range
+        except ValueError:
+            return False
+        return bool(parsed.hostname) and port is not None
 
     def calculate_location(self, location: str) -> str:
         if not self.is_valid_output_location(location):
