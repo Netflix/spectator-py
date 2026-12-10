@@ -14,7 +14,6 @@ class MeterId:
     def __init__(self, name: str, tags: dict[str, str] | None = None) -> None:
         if tags is None:
             tags = {}
-        self._logger = logging.getLogger(__name__)
         self._name = name
         self._tags = self._validate_tags(tags)
         self.spectatord_id = self._to_spectatord_id(self._name, self._tags)
@@ -27,7 +26,10 @@ class MeterId:
                 "MeterId(name=%s, tags=%s) is invalid due to tag keys or values which are not strings "
                 "or are zero-length strings; proceeding with truncated tags MeterId(name=%s, tags=%s)"
             )
-            self._logger.warning(msg, self._name, tags, self._name, valid_tags)
+            # fetched only here, because getLogger takes a lock and an id is often built per update
+            logging.getLogger(__name__).warning(
+                msg, self._name, tags, self._name, valid_tags
+            )
 
         return valid_tags
 
@@ -66,7 +68,8 @@ class MeterId:
         return MeterId(self._name, new_tags)
 
     def __hash__(self) -> int:
-        return hash((self._name, frozenset(self._tags.items())))
+        # equal ids have equal spectatord_ids, and a str caches its own hash
+        return hash(self.spectatord_id)
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, MeterId):

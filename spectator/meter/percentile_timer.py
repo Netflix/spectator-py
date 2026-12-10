@@ -16,5 +16,4 @@ class PercentileTimer(Meter):
 
     def record(self, seconds: float) -> None:
         if seconds >= 0:
-            line = f"{self._meter_type_symbol}:{self._id.spectatord_id}:{seconds}"
-            self._writer.write(line)
+            self._writer.write(f"{self._line_prefix}{seconds}")

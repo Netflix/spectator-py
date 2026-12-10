@@ -62,8 +62,8 @@ Data flow: `Registry.counter(name, tags)` → `MeterId` (+ extra common tags) �
 - Add a `# noqa: <code>` only when the rule is genuinely wrong for that line. Existing ones: `B024` on `Clock`/`Meter`, `SIM115` on the `FileWriter` file handle.
 - Type-annotate every signature, including `-> None`. mypy checks `tests/` too, against Python 3.10. The package ships `py.typed`.
 - Runtime is stdlib-only (no `dependencies`). Never add a runtime dependency. Dev tools go in `pyproject.toml` → `[project.optional-dependencies] dev`.
-- Logging: `self._logger = logging.getLogger(__name__)`. Pass lazy `%s` args, never f-strings, to log calls. Log at info on construction, debug per write, error on I/O failure. GlobalRegistry paths (`config.is_global`) log at debug.
-- Build protocol lines with f-strings: `f"{self._meter_type_symbol}:{self._id.spectatord_id}:{value}"`.
+- Logging: `self._logger = logging.getLogger(__name__)`. Meters and `MeterId` are the exception: they are often created on every update and `getLogger` takes a lock, so they call `logging.getLogger(__name__)` only in the branch that logs. Pass lazy `%s` args, never f-strings, to log calls. Log at info on construction, debug per write, error on I/O failure. GlobalRegistry paths (`config.is_global`) log at debug.
+- Build protocol lines from the prefix that `Meter.__init__` builds once: `f"{self._line_prefix}{value}"`, where `_line_prefix` is `"<symbol>:<spectatord_id>:"`.
 - Never raise from instrumentation calls (`increment`, `record`, `set`, `write`). Drop bad input, optionally with a `warning`. Writers catch `OSError` and log it. Only `Config` raises (`ValueError` on an invalid location).
 - Defaults: use `X | None = None` and build the object inside the function. Never use mutable or object default args.
 - Registry pattern: each meter gets `<type>(name, tags=None)` and `<type>_with_id(meter_id)`.
@@ -103,6 +103,7 @@ Subclass `Writer`. Add it to `WriterUnion` and `new_writer`, add the location to
 - Match locations by scheme prefix (`startswith("udp://")`), never by substring. A Unix path containing `udp` was once misrouted (#93).
 - `file://` paths are percent-decoded with `unquote` (#97).
 - A `MeterId(...)` built directly skips extra common tags. Use `Registry.new_id()`. The `*_with_id()` methods do not add common tags.
+- Treat a `MeterId` as immutable: `__hash__` hashes `spectatord_id`, and each meter copies it into `_line_prefix` when it is created. Never change `spectatord_id` or a meter's `_id` afterwards.
 - `Registry.new_id()` builds the `MeterId` once, from the caller's tags merged with the extra common tags. Never go back to `MeterId(name, tags).with_tags(...)` on that path; it builds every id twice.
 
 ### Writers & threading

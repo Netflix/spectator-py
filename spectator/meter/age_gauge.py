@@ -14,9 +14,7 @@ class AgeGauge(Meter):
         super().__init__(meter_id, writer, "A")
 
     def now(self) -> None:
-        line = f"{self._meter_type_symbol}:{self._id.spectatord_id}:0"
-        self._writer.write(line)
+        self._writer.write(f"{self._line_prefix}0")
 
     def set(self, seconds: int) -> None:
-        line = f"{self._meter_type_symbol}:{self._id.spectatord_id}:{seconds}"
-        self._writer.write(line)
+        self._writer.write(f"{self._line_prefix}{seconds}")

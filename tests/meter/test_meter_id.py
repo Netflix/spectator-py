@@ -114,3 +114,13 @@ class MeterIdEqualityTest(unittest.TestCase):
     def test_not_equal_to_other_types(self):
         self.assertNotEqual(MeterId("foo"), "foo")
         self.assertNotEqual(MeterId("foo"), None)
+
+    def test_same_spectatord_id_still_distinct_keys(self):
+        # the hash comes from spectatord_id, where invalid characters become "_"
+        id1 = MeterId("foo bar", {"a": "1"})
+        id2 = MeterId("foo_bar", {"a": "1"})
+        self.assertEqual(id1.spectatord_id, id2.spectatord_id)
+        self.assertNotEqual(id1, id2)
+        d = {id1: "space", id2: "underscore"}
+        self.assertEqual("space", d[MeterId("foo bar", {"a": "1"})])
+        self.assertEqual("underscore", d[MeterId("foo_bar", {"a": "1"})])

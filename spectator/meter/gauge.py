@@ -20,5 +20,4 @@ class Gauge(Meter):
         super().__init__(meter_id, writer, meter_type_symbol)
 
     def set(self, value: float) -> None:
-        line = f"{self._meter_type_symbol}:{self._id.spectatord_id}:{value}"
-        self._writer.write(line)
+        self._writer.write(f"{self._line_prefix}{value}")

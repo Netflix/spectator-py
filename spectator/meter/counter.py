@@ -12,5 +12,4 @@ class Counter(Meter):
 
     def increment(self, delta: int | float = 1) -> None:
         if delta > 0:
-            line = f"{self._meter_type_symbol}:{self._id.spectatord_id}:{delta}"
-            self._writer.write(line)
+            self._writer.write(f"{self._line_prefix}{delta}")

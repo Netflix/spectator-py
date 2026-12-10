@@ -11,6 +11,8 @@ class Meter(metaclass=abc.ABCMeta):  # noqa: B024
     ) -> None:
         self._id = meter_id
         self._meter_type_symbol = meter_type_symbol
+        # every protocol line of this meter starts with "<symbol>:<id>:"
+        self._line_prefix = f"{meter_type_symbol}:{meter_id.spectatord_id}:"
         # a meter that is given no writer discards its updates
         self._writer: WriterUnion = writer if writer is not None else NoopWriter()
 
