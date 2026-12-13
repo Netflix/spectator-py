@@ -45,6 +45,16 @@ class LineBufferTest(unittest.TestCase):
         self.assertFalse(buffer.append("abc"))
         self.assertEqual(3, len(buffer))
 
+    def test_size_matches_payload_after_every_append(self) -> None:
+        lines = ["", "abc", "é", "", "c:name,city=Zürich:1"]
+        buffer = LineBuffer(1000)
+        for count, line in enumerate(lines, start=1):
+            self.assertFalse(buffer.append(line))
+            payload = "\n".join(lines[:count])
+            self.assertEqual(len(payload.encode("utf-8")), len(buffer))
+        self.assertEqual("\n".join(lines), buffer.flush())
+        self.assertEqual(0, len(buffer))
+
     def test_empty_lines_include_separators(self):
         buffer = LineBuffer(1)
         self.assertFalse(buffer.append(""))
