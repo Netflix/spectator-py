@@ -30,7 +30,8 @@ class FileWriter(Writer):
         try:
             # a single write call keeps lines from concurrent threads intact
             self._file.write(line + "\n")
-        except OSError:
+        except (OSError, ValueError):
+            # ValueError is what a closed file raises, and instrumentation must never raise
             self._logger.error("failed to write line=%s", line)
 
     def close(self) -> None:

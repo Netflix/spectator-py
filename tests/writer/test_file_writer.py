@@ -52,6 +52,17 @@ class FileWriterTest(unittest.TestCase):
             w.write("foo")
             self.assertEqual("foo\n", f.getvalue())
 
+    def test_file_writer_write_after_close_does_not_raise(self):
+        # instrumentation must never raise, and the other writers ignore a write after close
+        with TemporaryDirectory() as tmpdir:
+            tmp_file = os.path.join(tmpdir, "file-writer.txt")
+            writer = FileWriter(Config(f"file://{tmp_file}"))
+            writer.write("foo")
+            writer.close()
+            writer.write("bar")
+            with open(tmp_file, encoding="utf-8") as f:
+                self.assertEqual("foo\n", f.read())
+
     def test_file_writer_writes_each_line_in_one_call(self):
         f = io.StringIO()
         with (
