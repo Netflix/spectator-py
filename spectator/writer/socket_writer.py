@@ -71,6 +71,41 @@ class SocketWriter(Writer):
         self._address = urlparse(location).path
         self._family = socket.AF_UNIX
 
+    def _flush_buffer(self, sock: socket.socket) -> None:
+        if self._buffer is None:
+            return
+        payload = self._buffer.flush().encode("utf-8")
+        # Keep each UDP datagram within the protocol's normal maximum payload.
+        # The configured flush threshold may be exceeded by the final line.
+        if self._family not in (socket.AF_INET, socket.AF_INET6):
+            sock.sendto(payload, self._address)
+            return
+        # Use the conservative IPv4 maximum for IPv6 too, including
+        # IPv4-mapped IPv6 destinations.
+        max_payload = 65507  # 65535 - IPv4 header (20) - UDP header (8)
+        if len(payload) <= max_payload:
+            sock.sendto(payload, self._address)
+            return
+
+        # Never split a protocol line across datagrams. Drop an individually
+        # oversized line, but preserve the other lines in the same batch.
+        lines: list[bytes] = []
+        size = 0
+        for line in payload.split(b"\n"):
+            if len(line) > max_payload:
+                self._logger.error("UDP metric line exceeds maximum datagram payload")
+                continue
+            added = len(line) + bool(lines)
+            if lines and size + added > max_payload:
+                sock.sendto(b"\n".join(lines), self._address)
+                lines = []
+                size = 0
+                added = len(line)
+            lines.append(line)
+            size += added
+        if lines:
+            sock.sendto(b"\n".join(lines), self._address)
+
     def _background_flush(self) -> None:
         while not self._closed:
             time.sleep(5)
@@ -81,9 +116,7 @@ class SocketWriter(Writer):
                     if self._sock is None:
                         continue
                     try:
-                        self._sock.sendto(
-                            bytes(self._buffer.flush(), encoding="utf-8"), self._address
-                        )
+                        self._flush_buffer(self._sock)
                     except OSError:
                         self._logger.error(
                             "failed to write buffer from background flush"
@@ -111,9 +144,7 @@ class SocketWriter(Writer):
                 return
             if self._buffer.append(line):
                 try:
-                    sock.sendto(
-                        bytes(self._buffer.flush(), encoding="utf-8"), self._address
-                    )
+                    self._flush_buffer(sock)
                 except OSError:
                     self._logger.error(
                         "failed to write buffer, including line=%s", line
@@ -145,9 +176,7 @@ class SocketWriter(Writer):
                 return
             try:
                 if self._buffer is not None and len(self._buffer) > 0:
-                    sock.sendto(
-                        bytes(self._buffer.flush(), encoding="utf-8"), self._address
-                    )
+                    self._flush_buffer(sock)
             except OSError:
                 self._logger.error("failed to write buffer on close")
             finally:
